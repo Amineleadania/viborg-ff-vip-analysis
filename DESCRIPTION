@@ -1,0 +1,43 @@
+Package: viborg-ff-analysis
+Type: Project
+Title: Viborg FF VIP-Guldmenu Data Analysis
+Version: 1.0.0
+Date: 2024-12-01
+Authors@R: c(
+    person("Hajer Boussetta Ep", "Abid", role = "aut"),
+    person("Amin", "El Khadir", role = "aut"),
+    person("Saleh Mahmoud", "Aowiti", role = "aut"),
+    person("Mustafe Abdirahman", "Olhaye", role = "aut"),
+    person("Ziaur", "Rahman", role = "aut")
+)
+Description: Data analysis project examining Viborg FF's VIP-Guldmenu utilization
+    to optimize guest participation and enhance commercial revenue potential.
+    The analysis combines machine learning and data analysis methods to identify
+    key factors affecting guest participation and engagement.
+License: MIT
+Encoding: UTF-8
+LazyData: true
+RoxygenNote: 7.2.3
+
+Imports:
+    tidyverse,
+    openxlsx,
+    tinytex,
+    knitr,
+    readxl,
+    writexl,
+    rvest,
+    httr,
+    hms,
+    reshape2,
+    car,
+    glmnet,
+    leaps,
+    boot
+
+Suggests:
+    testthat,
+    rmarkdown,
+    quarto
+
+VignetteBuilder: knitr

@@ -1,0 +1,1782 @@
+---
+title: "Vintereksamen - Dataanalyse"
+subtitle: "December 2024"
+date: last-modified
+author:
+  - name: "Hajer Boussetta Ep Abid"
+  - name: "Amin El Khadir"
+  - name: "Saleh Mahmoud Aowiti"
+  - name: "Mustafe Abdirahman Olhaye"
+  - name: "Ziaur Rahman"
+format: 
+  pdf:
+    toc: true
+    toc-title: "Indholdsfortegnelse"
+    toc-depth: 4
+    number-sections: true
+    number-depth: 4
+    geometry:
+      - top=30mm
+      - left=20mm
+      - right=20mm
+      - bottom=30mm
+abstract: "Denne opgave fokuserer på at forbedre Viborg FF's udnyttelse af data med henblik på at optimere udnyttelsesgraden blandt VIP-gæster. Projektet anvender en kombination af maskinlæring og dataanalysemetoder til at identificere nøglefaktorer, der påvirker gæsternes deltagelse og engagement. Opgaven bygger på data fra Superstats.dk, DMI.dk og empiriske data fra Viborg FF og integrerer teoretiske og praktiske indsigter fra fagelementerne på uddannelsen.  
+Projektet omfatter anvendelsen af Ridge Regression, Lasso Regression og Best Subset Selection til at udvikle og vurdere forudsigelsesmodeller. Modellerne vurderes med hensyn til præcision (MSE og RMSE) og forklaringsgrad (R²) både med og uden udvalgte outliers for at sikre robusthed og generaliserbarhed. Resultaterne viser, at fjernelsen af udvalgte outliers kan forbedre modellernes præstation og give klare anbefalinger til implementering i Viborg FF's kommercielle strategier. Afslutningsvis fremsættes opgaven anbefalinger til, hvordan Viborg FF kan anvende modellerne til at maksimere deres VIP-gæster udnyttelse og skabe værdi for den kommercielle afdeling. 
+"
+---
+
+
+```{r}
+#| label: setup
+#| include: false
+#| warning: false
+#| eval: true
+
+
+
+# Indlæs nødvendige biblioteker
+pacman::p_load( "openxlsx","tidyverse", "tinytex","knitr","readxl", "writexl","rvest","httr","hms","reshape2","car","glmnet","leaps","boot")
+
+```
+
+# Problemstilling
+I den moderne sportsbranche, hvor konkurrence ikke kun foregår på banen, men også i de kommercielle aktiviteter uden for den, står fodboldklubber over for en voksende udfordring med at optimere deres indtægtskilder. For Viborg FF spiller den kommercielle afdeling en central rolle i klubbens økonomiske bæredygtighed, hvor produkter som Guldmenuen er afgørende. Guldmenuen giver VIP-gæster en opgraderet kampoplevelse gennem premium catering og komfort, men udnyttelsesgraden af dette produkt når ikke sit fulde potentiale. Problemet opstår på grund af manglende indsigt i kundeadfærd, variabel efterspørgsel og ineffektiv ressourceallokering. Dette fører til tabt indtjening, suboptimal kundeoplevelse og en reduceret loyalitet blandt VIP-gæster.
+
+Samtidig har den stigende digitalisering og adgang til data åbnet nye muligheder for at forstå og optimere kundeinteraktioner. Viborg FF har dog endnu ikke udnyttet disse muligheder gennem systematiske og datadrevne værktøjer. Manglen på prædiktive modeller og dataanalyse gør det vanskeligt at forudsige efterspørgsel, optimere værdikæden og tilpasse tilbuddene til kundernes behov.
+
+
+# Problemformulering
+Hvordan kan Viborg FF anvende datadrevne prædiktionsmodeller til at optimere udnyttelsesgraden af Guldmenuen og effektivisere værditlbudet ? Hvordan kan disse modeller bidrage til at forbedre kundeoplevelsen, styrke kundeloyaliteten og øge klubbens økonomiske potentiale gennem en mere målrettet og proaktiv tilgang? 
+
+# Videnskabsteori og metode
+Vi valgte at tilgå dette projekt ud fra et pragmatisk perspektiv, fordi det giver os mulighed for at kombinere kvalitative og kvantitative data for at forstå og løse det ovenfor formulerede problem.
+Det giver os også mulighed for at teste løsningen i praksis, når nye data fra fremtidige kampe bliver tilgængelige, og vurdere dens validitet og effektivitet. Den iterative evalueringsproces, der kendetegner pragmatisme, hjælper os til løbende at udvælge og indsamle relevante data gennem forskellige metoder, indtil vi finder den mest effektive løsning. 
+
+## Ontologi og Mulige tænkningsprocesser
+Sandheden om "VIP-deltagelsestendenser" er dynamisk og afhænger af faktorer som tid, vejr og holdpræstationer, hvilket stemmer overens med pragmatismens syn på virkeligheden som foranderlig og praktisk. Forståelse af VIP-deltagelse kræver både objektive data, som deltagelsestal og brug af VIP-faciliteter, og subjektive indsigter fra medarbejdere om, hvorfor VIP-medlemmer deltager eller ej. Disse subjektive indsigter hjælper med at identificere de mest relevante prædiktorer og sikrer en holistisk forståelse, der understøtter udviklingen af målrettede løsninger i tråd med pragmatismens tilgang.
+
+For at løse vores problem anvender vi en kombination af induktion, abduktion og deduktion ud fra et pragmatisk perspektiv.
+
+Deduktion bruges til at vælge prædiktorer ved at anvende generelle principper. For eksempel hvis vi overvejer at at dårligt vejr reducerer udendørs deltagelse, inkluderer vi vejrfaktorer som regn og vind i modellen. Dette passer til pragmatismen, da det skaber praktiske løsninger baseret på eksisterende viden.
+Abduktion forklarer komplekse situationer, hvor både målbare faktorer som vejr og timing og umålbare som personlige præferencer påvirker VIP-deltagelse. Det hjælper med at finde sandsynlige forklaringer, især når modellen underpræsterer.
+
+Induktion tolker modellens resultater, fx at lav deltagelse ved dårligt vejr viser vejrets store betydning.
+Denne kombinerede tilgang giver en praktisk forståelse og hjælper Viborg FF med at forbedre VIP-deltagelsen.
+
+## Epistomologi(Empiri og datakilder) 
+
+For at undersøge praktiske løsninger for VFF har vi brugt både kvalitative og kvantitative data.
+Datakilderne inkluderede både primære og sekundære kilder:
+
+•	Primære datakilder:
+
+  \- Kvalitativ data: Indsigt fra medarbejdere om, hvad de mener påvirker VIP-medlemmers beslutning om at deltage eller udeblive.
+
+   \- Kvantitativ data: Et datasæt fra VFF i form af en Excel-fil, der indeholdt oplysninger om antallet af solgte Guldmenuer pr. kamp.
+
+•	Sekundære datakilder:
+
+  Eksterne kilder fra internettet, såsom Superstats og DMI, som blev brugt til at supplere vores analyse.
+
+
+## Metodologi 
+Semistrukturerede interviews blev valgt til at indsamle kvalitative data, da de kombinerer struktur og fleksibilitet. En spørgeguide blev brugt til at stille relevante spørgsmål og indsamle dybdegående indsigter om VFF’s forretning, udfordringer med VIP-deltagelse og identificerede tendenser.   
+Kvantitative data om Guldmenu-salg blev leveret af VFF som primære data, mens sekundære data blev indsamlet via webscraping og API’er.    
+Dataanalysen blev struktureret med CRISP-DM-modellen, som består af seks faser:
+
+1.	Forretningsforståelse: Inkludere analyse af Guldmenuens værditilbud og Viborg FF’s datamodenhed med anbefalinger til forbedringer. 
+2.	Dataforståelse: Datastruktur og kvalitet analyseres here for at sikre identificering af relevante variabler. 
+3.	Dataklargøring: I dette afsnit,  klargøres data gennem rensning, korrelations- og multikollinearitetsanalyse for at eliminere redundante variabler. En outlier-undersøgelse vurderer deres indvirkning på modellernes præcision, hvilket sikrer et optimeret dataset klar til machine learning. 
+4.	Modellering: Dette afsnit præsenterer machine learning-modeller som Naiv, Best Subset, Ridge Regression og Lasso Regression, der anvendes til at forudsige VIP-deltagelse og identificere nøglefaktorer. 
+5.	Evaluering: Modellernes præstation vurderes here ved hjælp af RMSE og R², hvor modellernes forklaringskraft og præcision diskuteres. 
+6.	Implementering: Dette afsnit er dedikeret til udvikling af praktiske anbefalinger til Viborg FF om strategisk brug af data og optimering af VIP-deltagelse.
+
+
+# Afgrænsning
+Denne opgave fokuserer på Viborg FF's kommercielle afdeling med særlig på Guldmenuen som en central del af klubbens VIP-tilbud. Projektet afgrænses til at anvende data fra kilder som Superstats.dk, DMI.dk og interne kilder hos Viborg FF. Da ikke alle nødvendige data er tilgængelige, og nogle variabler indeholder manglende værdier, vil analyserne basere sig på de mest relevante og tilgængelige datapunkter. Dette betyder, at modellerne sandsynligvis ikke kan forklare hele variationen i salget af Guldmenuer eller VIP-deltagelse.
+Vi har valgt at bruge variablen "Guld_menu_stk" som en indikator for VIP-udnyttelsen. Dette valg er baseret på antagelsen om, at Guldmenuen repræsenterer en premium-oplevelse målrettet VIP-gæster, da datasættet ikke indeholder direkte information om VIP-aktiviteter som lounges, billetter eller partnerarrangementer. Denne tilgang sikrer, at analysere forbliver fokuseret på tilgængelige data, men muligvis ikke dækker hele spektret af VIP-oplevelser.
+
+#	Løsning af casen 
+
+
+##	Forretningsforståelse
+### Guldmenuens værditilbud
+Guldmenuen er en eksklusiv pakke fra Viborg FF, der kombinerer kampadgang og forplejning i én samlet løsning. Den tilbyder en bekvem og værdiskabende stadionoplevelse, målrettet dedikerede fans, der ønsker en problemfri service.    
+USP: 
+"Guldmenuen tilbyder en komplet stadionoplevelse med kampadgang og inkluderet forplejning i én løsning, der leverer bekvemmelighed og kvalitet til fans." 
+Som supplement til sæsonkortet giver Guldmenuen adgang til en fast menu (f.eks. pølser og drikkevarer) ved hver hjemmekamp for ca. 70 kr. pr. måned. Dette tilbyder:
+
+•	**Økonomisk fordel**: Lavere pris end enkeltkøb.  
+•	**Bekvemmelighed**: Undgåelse af køer gennem forudbetaling.
+
+For Viborg FF er Guldmenuen strategisk vigtig. Den styrker fanloyaliteten, giver indsigt i præferencer gennem forhåndsbestillinger og optimerer logistik og ressourceforbrug ved at reducere spild. Guldmenuen fungerer som både en værdifuld service for fans og en effektiv ressource for klubben.
+
+
+### 	Data modenhed
+
+#### Adgang til data
+Viborg FF har adgang til data fra flere forretningsområder, men de ejer ikke selv disse data. I stedet opbevares og administreres data af deres forretningspartnere. Disse omfatter blandt andet:
+
+•	**Eventii** (billetsystem): Indeholder data om billetsalg, sæsonkort og fremmøde.   
+•	**Mailchimp** (e-mailmarketing): Tilbyder indsigt i e-mailkampagner, herunder åbninger og klik.   
+•	**Shopify** (webshop): Registrerer kunders købsmønstre og transaktioner relateret til merchandise.  
+•	**Joomla** (hjemmeside): Samler data om trafik og brugeradfærd.
+
+Viborg FF har begrænset kontrol over deres data, da de afhænger af leverandører som Eventii, Mailchimp og Shopify. Dette hindrer hurtig adgang til kritiske data og begrænser muligheden for realtidsanalyser og automatiserede løsninger, hvilket reducerer fleksibilitet og effektivitet.
+
+#### Brug af data i arbejdsgange
+Data er blevet en central del af Viborg FF's arbejdsgange på tværs af afdelinger som marketing, billetsalg og forretningsudvikling. Data bruges til at optimere processer, styrke beslutninger og målrette indsatsen, f.eks. via marketingkampagner baseret på billetsystemet og webshopdata. Fremmødedata identificerer kampe med behov for ekstra markedsføring, mens købsanalyser optimerer merchandise.
+Organisationen har en stærk kultur for datadrevne beslutninger og understøtter vækst gennem aktiv brug af dataanalyse. 
+
+
+
+#### Fremtidige mål 
+Viborg FF arbejder på at reducere afhængigheden af tredjepartsleverandører ved at udvikle egne platforme, såsom en planlagt app, med fokus på førstepartsdata for bedre kontrol og højere datakvalitet. Målet er at centralisere og integrere data fra forskellige kilder i en samlet hub, der kan tilgås af alle afdelinger, hvilket eliminerer behovet for eksterne partnere og øger effektiviteten. Med ejerskab og integration af deres data kan Viborg FF udføre bedre analyser og simuleringer, der understøtter strategiske og operationelle beslutninger og gør organisationen i stand til at tage hurtigere og mere præcise datadrevne valg.
+
+
+#### Konklusion baseret på Alexandrainstituttets datamodenhedsfaser
+Viborg FF befinder sig mellem fase 2 (Lære om forretningen) og fase 3 (Udvikling af konkurrenceevnen) i Alexandrainstituttets datamodenhedsmodel. Organisationen har adgang til data fra flere kilder som Eventii, Mailchimp og Shopify, men mangler ejerskab og integration, hvilket begrænser fleksibilitet og kontrol. På trods af dette anvendes data i stigende grad på tværs af afdelinger, og organisationen er åben for datadrevne initiativer. For at avancere til fase 3 og videre mod fase 4 (Gentænkning af forretningen) skal Viborg FF prioritere ejerskab af data og implementere en centraliseret datahub, der muliggør realtidsanalyser og reducerer afhængigheden af tredjepartsplatforme. Dette vil styrke beslutningstagning og positionere Viborg FF som en innovativ og datadrevet aktør i fodboldbranchen.
+
+## Dataforståelse
+
+### Primære kvantitative data: 
+De primære kvantitative data, vi modtog, var datasættet guld.xlsx som indeholder 271 observationer fordelt på 6 variabler, der beskriver salgsdata fra 2007 til 2024.Variablerne er:
+
+-	**Dato**: Kampdatoer angivet som tekst (fx "31.08.2008").
+-	**Kamp**: Modstanderholdet angivet som tekst (fx "FCM").
+-	**Guld\_menu\_stk**: Antallet af solgte guldmenuer, som er central for analysen. Denne variabel bruges som den afhængige variabel (y) i regressionen. Der mangler data for Guld_menu_stk før 31. august 2008 (38 ud af 271 observationer).
+-	**Øvrige variabler**: Gule\_poletter\_stk, Antal\_bestilte og Antal\_max blev ikke inkluderet i den videre analyse.   
+Kun variablerne Dato, Kamp og Guld\_menu\_stk blev anvendt i modelleringen, hvor Guldmenuen repræsenterer en premium-oplevelse målrettet VIP-gæster.
+
+
+```{r}
+#| label: guld_data 
+#| echo: false
+#| warning: false
+#| eval: true
+
+
+
+# Læs og ryd op i guld-data
+guld_data <- read_excel("data/guld.xlsx")
+
+```
+
+
+### Sekundære kvantitative data:
+Som prædiktorer overvejede vi faktorer som holdets præstationer, modstanderens præstationer, kampens tidspunkt, sæsonmæssighed og vejrforhold, med data hentet fra Superstats.dk**^1^** og DMI.dk**^2^**.  
+
+.	**Superstats.dk**: Denne platform leverer omfattende kampdata, herunder holdnavne, kampresultater, dommere, tv-kanaler, kampsteder og tider, der dækker perioden fra 2007 til 2024. Vi anvendte web scraping med et R-script til at udtrække disse data,  Data blev yderligere  raffineret til kun at fokusere på kampe spillet i Viborg af VFF. 
+
+```{r}
+#| label: superstats data 
+#| echo: false
+#| warning: false
+#| eval: true
+
+
+#### Hent Superstats data
+
+sl_tabs_alle_sæsoner <- list()
+sl_tabs_alle_sæsoner_stilling <- list()
+
+for (år in 2007:2023) { 
+  url <- paste0("https://superstats.dk/program?aar=", år,"%2F", år+1) 
+  sl_tabs_sæson <- read_html(url, encoding = "UTF-8") |> 
+    html_elements("table") |> # Find alle <table> elementer
+    html_table(header = FALSE, convert = FALSE) # Konverter dem til dataframes
+  
+  kanaler_sæson <- read_html(url, encoding = "UTF-8") |> 
+    html_elements("img") |>   # Find alle <img> elementer relateret til én sæson år/år+1
+    html_attr("alt")
+  
+  sl_tabs_valgte_sæson <- sl_tabs_sæson[1:(length(sl_tabs_sæson)-4)] # Fjern de sidste 4 tabeller, der ikke skal bruges
+  kamps_data_sæson <- bind_rows(sl_tabs_valgte_sæson, .id = "Runde") |> # Kombiner runderne i én tabel for sæsonen år/år+1
+    filter(!str_detect(X1, "Runde")) |> # Fjern rækker, der indeholder "Runde"
+    mutate(X7 = kanaler_sæson) # Udfyld den tomme kolonne med de tilsvarende tv-kanaler fra kanaler_sæson   
+  
+  sl_tabs_alle_sæsoner[[paste0(år, "/", år+1)]] <- kamps_data_sæson # Tilføj sæsonens data til listen med alle sæsoners data
+  
+  # Stillingen af VFF i Superligaen kan påvirke VIP-tilskuertallet, så vi udtrækker stillingstabellen for hver sæson:
+  
+  sl_tabs_valgte_sæson_stilling <- sl_tabs_sæson[(length(sl_tabs_sæson)) - 2]
+  sl_tabs_alle_sæsoner_stilling[[paste0(år, "/", år+1)]] <- sl_tabs_valgte_sæson_stilling[[1]] |> 
+    slice(-1:-2) # Fjern de to første rækker, som indeholder unødvendige værdier
+}
+
+
+# Kombiner alle Superstats data i én samlet data frame
+alle_kamps_data <- bind_rows(sl_tabs_alle_sæsoner, .id = "Sæson") |> # Kombiner data fra alle sæsoner
+  rename(
+    ugedag = X1, Dato = X2, kampholdene = X3, kampresultat = X4,
+    samlet_tilskuertal = X5, dommer = X6, TV_kanal = X7 # Omdøb kolonnerne
+  )
+
+write.xlsx(alle_kamps_data, file = "superstats_kamps_data.xlsx")
+
+```
+
+
+
+
+-	**DMI.dk**: Vejrforholdene er kendt for at have stor indflydelse på fodboldkampes tilskuertal. For at integrere denne faktor udviklede vi et R script til at hente vejroplysninger for kampdatoer fra DMI.dk. I modsætning til Danmarks Statistiks v1 API kræver DMI's API, som er et v2 API, at man inkluderer en API-nøgle i forespørgslen. For at få denne API-nøgle, var det nødvendigt at registrere sig på DMI's Open Data Developers Portal**^3^**.  
+    Adgang til vejrdata over 18 år var udfordrende på grund af API-begrænsninger. Vi optimerede koden til kun at hente data for VFF's hjemmekampe og gemte dem lokalt som en Excel-fil for nem adgang. 
+    
+```{r}
+#| label: vejr data hentning
+#| echo: false
+#| warning: false
+#| eval: true
+
+#tilhørende kode bliver præsenteret senere i afsnittet om dataklargøring, da den afhænger af variabler fra guld_dataset og superstats datasættene, som skal rengøres og transformeres, før de kan bruges.
+
+```
+Et andet betydeligt aspekt blev vurderet som værende om kampene fandt sted under skoleferier. Da der ikke findes et arkiv, der indeholder alle officielle skoleferier siden 2007 i Viborg, oprettede vi en liste over feriedatoer baseret på de typiske ferieperioder i Viborg**^4^**: 
+
+  \-	Vinterferie er normalt i uge 7.  
+  \-	Efterårsferie er normalt i uge 42.  
+  \-	Sommerferie i Viborg starter normalt den sidste lørdag i juni og slutter den anden søndag i august.  
+
+
+Fire variable blev tilføjet til Superstats-datasættet for at reflektere disse skoleferier: sommerferie, vinterferie, efterårsferie og ferie  binære værdier (0 eller 1). 
+
+  
+```{r}
+#| label: ferie data hentning
+#| echo: false
+#| warning: false
+#| eval: true
+
+
+# tilhørende kode bliver præsenteret senere i afsnittet om dataklargøring, da den afhænger af variabler fra  superstats datasættene, som skal rengøres og transformeres, før de kan bruges.
+
+```
+
+“Joining” af “y-variabel”-datasættet (Guld\_menu\_stk) med Superstats-datasættet reducerede observationerne fra 233 og 113 til 98. Reduktionen skyldes, at Guldmenu-data inkluderer alle VFF's hjemmekampe, mens Superstats kun dækker Superliga-kampe. Machine learning og analyse blev derfor udført med 98 observationer.
+Vores analyse og modeller afhænger af tilgængelige data, hvilket begrænser evnen til at forklare alle variationer i VIP-billetsalget. Fokus er på at identificere nøglefaktorer og udvikle en model, der kan understøtte Viborg FF's kommercielle beslutninger.
+
+## Datagørklaring
+###	Datarensning og Forberedelse til Modellering:
+Klargøring af dataene til modellering omfattede transformation af rådataene til et format, der er egnet til at udvikle en regressionsmodel y=f(xi). Prædiktorerne, Xi, blev konstrueret fra rådata ved hjælp af R-kode:
+
+-	**Omdøbning af Variable**: Alle variabler fik nye navne for klarhed og konsistens. 
+-	**Lagging og fjernelse af manglende værdier**: Samlet\_tilskuertal\_lag variabel blev beregnet ved at bruge R's lag-funktion på tilskuertal for kampe, hvor VFF spillede hjemme. Disse data blev udvalgt ved at filtrere observationer, hvor variablen "kampholdene" starter med VFF. På grund af laggingens natur blev den første observation fjernet, fordi den indeholdt en manglende værdi i samlet\_tilskuertal\_lag. Lagged Kumulative tab, sejre og point blev beregnet med cumsum- og lag-funktioner baseret på kampresultater angivet i variablen "kampresultat". 
+-	**Fjernelse af uønskede tegn**: Rangeringer for VFF og modstandere blev webscrapet fra Superstats, hvor unødvendige punktummer blev fjernet før behandling. 
+-	**Datoformatering**: Datoværdier blev standardiseret mellem "Guld menu stk"-datasættet og Superstats-datasættet for at sikre korrekt ”joining”. 
+-	**Oprettelse af afledte variabler** : Dag\_tid\_kategori blev lavet ved at klassificere tidspunkter som tidlige eller sene og ugedage som hverdage eller weekender, med en interaktionsvariabel til at fange deres kombinerede effekt.  
+Årstal blev udledt fra sæsonvariablen ved hjælp af kampdato og -tid. Modstanderholdets navne blev trukket ud af kampholdene og oprettet som en separat variabel for at skabe klarhed. Endelig blev TV-kanaler samlet ved at beholde de tre mest populære kanaler og gruppere resten under kategorien "andre" for at forenkle dataene.  
+-	**Tildeling af variabletyper**: Hver variabel blev tilpasset som numerisk eller kategorisk efter behov.
+
+  
+```{r}
+#| label: Datagørklaring
+#| include: false
+#| warning: false
+#| eval: true
+
+
+# Udtræk stillingen for VFF og andre hold i hver sæson
+alle_stillinger_data <- bind_rows(sl_tabs_alle_sæsoner_stilling, .id = "Sæson") # Kombiner stillingerne for alle sæsoner
+
+write.xlsx(alle_stillinger_data, file = "hold_stillinger_data.xlsx")
+
+alle_stillinger_data <- read_excel("hold_stillinger_data.xlsx")
+
+hold <- alle_stillinger_data |> # Udtræk holdnavne
+  distinct(X2) |> 
+  pull() |> 
+  str_remove("\\s*\\([^)]*\\)")
+
+# Funktion til at udtrække stillingen for et specifikt hold
+udtræk_stilling_for_hold <- function(hold) {
+  alle_stillinger_data |>
+    filter(str_detect(X2, regex(hold, ignore_case = TRUE))) |>
+    select(Sæson, X1) |>
+    rename(superliga_rang = X1)
+}
+
+stillinger_i_superliga <- lapply(hold, udtræk_stilling_for_hold) # Anvend funktionen på alle hold
+names(stillinger_i_superliga) <- hold
+
+stilling_vff <- stillinger_i_superliga[["VFF"]]
+
+
+# Udtræk kun data for VFF og tilføj den tilsvarende stilling
+alle_kamps_data <- read.xlsx("superstats_kamps_data.xlsx")
+
+super_stats_data <- alle_kamps_data |>
+  filter(str_detect(kampholdene, regex("vff", ignore_case = TRUE))) |>
+  left_join(stilling_vff, by = "Sæson")
+
+
+# Oprydning og formatering af datoer og tidspunkter i Superstats data
+super_stats_dataset <- super_stats_data |> 
+  separate_wider_delim(Dato, delim = " ", names = c("Dato", "tidspunkt")) |> 
+  mutate(
+    Dato = case_when(
+      as.numeric(str_extract(Dato, "\\d+$")) >= 7 ~ str_c(Dato, "/", str_extract(Sæson, "\\d+")),
+      as.numeric(str_extract(Dato, "\\d+$")) < 7 ~ str_c(Dato, "/", str_extract(Sæson, "\\d+$"))
+    ),
+    Dato = as.Date(Dato, format = "%d/%m/%Y"),
+    tidspunkt = as_hms(ymd_hm(paste(Dato, str_replace(tidspunkt, "\\.", ":")))),
+    år = year(Dato)
+  )
+
+
+# Tilføj stillingen for modstanderhold i Superligaen
+super_stats_dataset <- super_stats_dataset |> 
+  mutate(
+    modstanderhold = str_replace(kampholdene, regex("(VFF\\s*-\\s*|\\s*-\\s*VFF)", ignore_case = TRUE), ""),
+    modstanderhold_stilling = NA
+  )
+
+
+for (i in seq_along(super_stats_dataset$modstanderhold)) {
+  modstanderhold <- super_stats_dataset$modstanderhold[i]
+  sæson <- super_stats_dataset$Sæson[i]
+  
+  # Udtræk stillingstabellen for det nuværende modstanderhold
+  pos_tabel <- stillinger_i_superliga[[modstanderhold]]
+  
+  super_stats_dataset$modstanderhold_stilling[i] <- pos_tabel$superliga_rang[pos_tabel$Sæson == sæson]
+}
+
+
+
+# Rensning af Superstats dataset
+super_stats_dataset <- super_stats_dataset |>
+  mutate(
+    across(
+      c(superliga_rang, modstanderhold_stilling), 
+      ~ str_remove(., ".$") # Fjern punktum fra stillingsværdier
+    ),
+    superliga_rang = as.double(superliga_rang),
+    modstanderhold_stilling = as.double(modstanderhold_stilling),
+    samlet_tilskuertal = as.double(samlet_tilskuertal)
+  )
+
+
+# Funktion til at tilføje kumulative statistikker for VFF
+tilføj_kumulative_stats_vff <- function(data, resultater_kolonne, kamphold_kolonne) {
+  data %>%
+    group_by(Sæson) %>%
+    mutate(
+      # Udtræk mål scoret af VFF og modstanderen
+      vff_mål = ifelse(str_detect(!!sym(kamphold_kolonne), regex(paste0("^", "vff"), ignore_case = TRUE)),# Identificer om VFF spiller hjemme eller ude
+                       as.numeric(str_extract(!!sym(resultater_kolonne), "\\d+")), # VFF hjemme
+                       as.numeric(str_extract(!!sym(resultater_kolonne), "\\d+$"))), # VFF ude
+      modstander_mål = ifelse(str_detect(!!sym(kamphold_kolonne), regex(paste0("^", "vff"), ignore_case = TRUE)),# Identificer om VFF spiller hjemme eller ude
+                              as.numeric(str_extract(!!sym(resultater_kolonne), "\\d+$")), # Modstander ude
+                              as.numeric(str_extract(!!sym(resultater_kolonne), "\\d+"))), # Modstander hjemme
+      
+      # Bestem kampresultat for VFF
+      vff_resultat = case_when(
+        vff_mål > modstander_mål ~ "vundet",
+        vff_mål < modstander_mål ~ "tabt",
+        vff_mål == modstander_mål ~ "uafgjort"
+      ),
+      
+      # Kumulative statistikker for VFF
+      kumulative_vff_mål = cumsum(vff_mål),
+      kumulative_vff_sejre = cumsum(vff_resultat == "vundet"),
+      kumulative_vff_tab = cumsum(vff_resultat == "tabt"),
+      kumulative_vff_uafgjorte = cumsum(vff_resultat == "uafgjort"),
+      kumulative_vff_point = (kumulative_vff_sejre * 3) + kumulative_vff_uafgjorte
+    ) %>%
+    ungroup()
+}
+
+super_stats_dataset <- tilføj_kumulative_stats_vff(super_stats_dataset, "kampresultat", "kampholdene")
+
+
+# Tilføj kolonner for "lagged" kumulative statistikker
+super_stats_dataset <- super_stats_dataset |>
+  mutate(
+    across(
+      c(kumulative_vff_mål, kumulative_vff_sejre, kumulative_vff_tab, kumulative_vff_uafgjorte, kumulative_vff_point, superliga_rang, modstanderhold_stilling),
+      ~ lag(., default = 0), # Tilføj lag til hver valgt kolonne
+      .names = "{.col}_lag"  # Tilføj "_lag" som suffix til nye kolonner
+    )
+  )
+
+
+# Gruppér tv-kanalerne og bevar kun de mest populære
+super_stats_dataset <- super_stats_dataset |>
+  mutate(TV_kanal = fct_lump_n(TV_kanal, n = 3))
+
+table(super_stats_dataset$TV_kanal)
+
+
+# Opret en kolonne, der kombinerer tidspunkt og dagtype (arbejdsdag eller weekend)
+super_stats_dataset <- super_stats_dataset |>
+  mutate(
+    dag_tid_kategori = case_when(
+      ugedag %in% c("Lør", "Søn") & parse_hms(tidspunkt) < parse_hms("16:00:00") ~ "weekend før fire",
+      ugedag %in% c("Lør", "Søn") & parse_hms(tidspunkt) >= parse_hms("16:00:00") ~ "weekend efter fire",
+      !ugedag %in% c("Lør", "Søn") & parse_hms(tidspunkt) < parse_hms("16:00:00") ~ "hverdag før fire",
+      !ugedag %in% c("Lør", "Søn") & parse_hms(tidspunkt) >= parse_hms("16:00:00") ~ "hverdag efter fire"
+    ),
+    dag_tid_kategori = factor(dag_tid_kategori) # Konverter til faktor
+  ) |>
+  relocate(dag_tid_kategori, .after = tidspunkt)
+
+
+# Filtrer kun data, hvor VFF spiller hjemme, og tilføj tidligere samlet tilskuertal
+super_stats_dataset <- super_stats_dataset |>
+  filter(str_starts(kampholdene, regex("vff", ignore_case = TRUE))) |>
+  mutate(samlet_tilskuertal_lag = lag(samlet_tilskuertal)) |> 
+  slice(-1)
+
+
+
+# Tilføj en kolonne, der angiver, om kampdagen er en ferie (sommerferie, vinterferie, efterårsferie)
+
+# Der er ingen kilde eller webservice tilgængelig til at hente officielle skoleferier i Viborg for hele perioden med kampdata. 
+# Derfor har vi oprettet en liste med feriedatoer baseret på typiske ferieperioder.
+
+# Sommerferien i Viborg starter normalt den sidste lørdag i juni og slutter den anden søndag i august. 
+# Vi samler alle tilsvarende datoer (sommerferiestart og -slut) for hvert år i dataset.
+
+anden_søndag_i_august <- as.Date(character())
+
+# Loop gennem årene 2007 til 2024
+for (år in 2007:2024) {
+  # Generér alle datoer i august for det pågældende år
+  august_datoer <- seq(as.Date(paste0(år, "-08-01")), 
+                       as.Date(paste0(år, "-08-31")), 
+                       by = "1 day")
+  
+  # Filtrer søndage i august
+  søndage <- august_datoer[wday(august_datoer) == 1] # 1 svarer til søndag
+  
+  # Gem den anden søndag og tilføj den til listen
+  anden_søndag_i_august <- c(anden_søndag_i_august, søndage[2])
+}
+
+sidste_lørdag_i_juni <- as.Date(character())
+
+# Loop gennem årene 2007 til 2024
+for (år in 2007:2024) {
+  # Generér alle datoer i juni for det pågældende år
+  juni_datoer <- seq(as.Date(paste0(år, "-06-01")), 
+                     as.Date(paste0(år, "-06-30")), 
+                     by = "1 day")
+  
+  # Filtrer lørdage i juni
+  lørdage <- juni_datoer[wday(juni_datoer) == 7] # 7 svarer til lørdag
+  
+  # Gem den sidste lørdag og tilføj den til listen
+  sidste_lørdag_i_juni <- c(sidste_lørdag_i_juni, tail(lørdage, 1))
+}
+
+sommerferie_liste <- tibble(
+  år = c(2007:2024),
+  start_dato = sidste_lørdag_i_juni,
+  slut_dato = anden_søndag_i_august
+)
+
+super_stats_dataset <- super_stats_dataset |>
+  left_join(sommerferie_liste, by = c("år" = "år")) |> # Tilføj sommerferiestart og -slutdatoer for hvert år
+  mutate(
+    sommerferie = if_else(Dato >= start_dato & Dato <= slut_dato, 1, 0), # Tilføj kolonne med 1 eller 0 for sommerferie
+    vinterferie = if_else(isoweek(Dato) == 7, 1, 0), # Vinterferien i Viborg er normalt uge 7
+    efterårsferie = if_else(isoweek(Dato) == 42, 1, 0)) |># Efterårsferien er normalt uge 42
+     select(-start_dato, -slut_dato) |># Fjern kolonner, der ikke længere er nødvendige
+  rowwise() |>
+   mutate(
+    ferie = if_else(
+      any(across(c(sommerferie, vinterferie, efterårsferie)) == 1), 
+      1, 
+      0  
+    )
+  ) |> ungroup()
+
+
+write.xlsx(super_stats_dataset, file = "super_stats_dataset.xlsx")
+super_stats_dataset <- read_excel("super_stats_dataset.xlsx")
+
+
+
+#  ryd op i guld-data
+
+
+VIP_tilskuertal_dataset <- guld_data |>
+  filter(!is.na(Guld_menu_stk)) |>
+  select(Dato, Guld_menu_stk) |>
+  mutate(
+    Dato = if_else(
+      !str_detect(Dato, "^\\d{1,2}\\.\\d{1,2}\\.\\d{4}$"), # Hvis datoen ikke er i formatet dd.mm.åååå
+      as.Date(as.numeric(Dato), origin = "1899-12-30"), # Konverter Excel-datoer til R-datoer
+      as.Date(Dato, format = "%d.%m.%Y") # Konverter normalt format
+    )
+  )
+
+write.xlsx(VIP_tilskuertal_dataset, file = "VIP_tilskuertal_dataset.xlsx")
+
+
+
+# Kombinér guld-data og Superstats data ved hjælp af datoer
+
+super_stats_dataset <- read_excel("super_stats_dataset.xlsx")
+VIP_tilskuertal_dataset <- read_excel("VIP_tilskuertal_dataset.xlsx")
+
+superstat_guld_dataset <- super_stats_dataset |>
+  inner_join(VIP_tilskuertal_dataset, by = "Dato")
+
+
+
+
+# Opret dataset for vejrdata baseret på kampdatoer i superstat_guld_dataset
+
+vejr_data<-tibble(
+  Dato = superstat_guld_dataset$Dato,
+  tid = superstat_guld_dataset$tidspunkt
+  
+)
+
+match_dag_vejr<- function(dato,tid){
+  base_url <- "https://dmigw.govcloud.dk/v2/"
+  info_url <- "metObs/collections/observation/items?"
+  req_url <- paste0("bbox=9.1030,56.2037,9.3328,56.3146&datetime=", dato, "T", tid, "Z")#bbox localizes viborg with a box of coordinates ...
+  api_key <- "&api-key=a5746ebe-9206-4e40-9ad0-1e4867107729"
+  
+  
+  full_url <- base::paste0(base_url, info_url, req_url, api_key)
+  
+  ## call API
+  api_call <- httr::GET(full_url)# her sender vi så et GET request, og samtidig 
+  # sender vi vores full_url med
+  http_type(api_call) # her tester vi, hvad vi får tilbage, og det skal være 
+  # application/json 
+  ## API response
+  api_call$status_code # hvis vi får status code 200, så har vi kontakt til api'et 
+  #Hvis vi får  status code over 400, er der sket en fejl
+  api_call$content# her kan vi se, om der kommer noget med tilbage,
+  # og det ses som hexadecimal
+  api_char <- base::rawToChar(api_call$content) #her laver vi data til char 
+  # med library(rjson)
+  api_JSON <- jsonlite::fromJSON(api_char, flatten = TRUE)# her bruger vi library(jsonlite) 
+  if (is.null(api_JSON$features) || length(api_JSON$features) == 0) {
+    return(NA)
+  }
+  list_dmi <- api_JSON# her laver vi vores JSON objekt om til en list
+  
+  col1<-as.vector(api_JSON$features[6])# Vi kan hente data direkte ved hjælp af JSON-data transformeret til en liste
+  col2<-as.vector(api_JSON$features[7])
+  col3<-as.vector(api_JSON$features[9])
+  if (length(col1) == 0 || length(col2) == 0 || length(col3) == 0) {
+    return(NA)
+  }
+  add_cols <- c(col1, col2, col3)
+  dmi <- as_tibble(add_cols)
+  
+  dmi <- dmi |>   
+    rename("Observationstidspunkt" ="properties.observed", "Observationer" = "properties.parameterId", "Value" = "properties.value" )
+  
+  wide_dmi <- dmi|>filter(grepl("temp_dry|wind_speed|visib|precip", Observationer, ignore.case = TRUE))|>
+    pivot_wider(names_from = Observationer, values_from = Value)   
+  
+}
+## Denne funktion returnerer en tabel med vejrparametre for en specifik dato/tid kombination
+
+
+vejr_data_list <- list()# Funktionen anvendes på datoerne i superstat_guld_dataset for at hente vejrdata på de nødvendige datoer
+
+for (i in 1:nrow(vejr_data)) {
+  dato <- vejr_data$Dato[i]
+  tid <- vejr_data$tid[i]
+  
+  # Hent vejrdata for en specifik dato/tid
+  vejr_data_pr_dag_tid <- match_dag_vejr(dato, tid)
+  
+  
+  if (is.null(vejr_data_pr_dag_tid) || all(is.na(vejr_data_pr_dag_tid))){
+    afrundet_tid <- floor_date(ymd_hms(paste0(dato,tid)), "hour")  # Afrund til nærmeste hele time
+    tid <- format(afrundet_tid, "%H:%M:%S")
+    vejr_data_pr_dag_tid <- 
+      match_dag_vejr(dato, tid)
+    
+  }
+  
+  # Gem data i listen
+  vejr_data_list[[paste0(dato, "/", tid)]] <- vejr_data_pr_dag_tid
+
+}
+
+
+# Kombinér alle tabeller til én samlet tabel
+vejr_tabel <- bind_rows(vejr_data_list)
+
+write.xlsx(vejr_tabel, file = "alle_vejr_data.xlsx")
+
+
+alle_vejr_data <- read_excel("alle_vejr_data.xlsx")
+
+# Ved gennemgang af datasættet ser det ud til, at de eneste parametre, der er tilgængelige for alle datoer (uden NA), er: precip_past10min, visib_mean_last10min, wind_speed og temp_dry
+
+vejr_dataset<-vejr_tabel|>
+  select(precip_past10min,visib_mean_last10min,wind_speed , temp_dry,Observationstidspunkt)|>
+  separate_wider_delim(Observationstidspunkt, delim = "T", names = c("Dato", "Tid"))|>
+  mutate(Dato = as.Date(Dato))|>
+  select(-Tid)|>
+  relocate(Dato,.before=everything())
+
+
+write.xlsx(vejr_dataset, file = "nødvendige_vejr_data.xlsx")
+
+# Gem vejrdata i en Excel-fil for at undgå gentagelse af løkken
+
+vejr_data <- read_excel("nødvendige_vejr_data.xlsx")
+
+# Kombinér Superstats og vejrdata
+superstat_guld_vejr_dataset <- superstat_guld_dataset |>
+  left_join(vejr_data, by = "Dato")
+
+write.xlsx(superstat_guld_vejr_dataset, file = "superstat_guld_vejr_dataset.xlsx")
+
+sidste_dataset <- read_excel("superstat_guld_vejr_dataset.xlsx")
+
+
+```
+
+
+
+
+Tabel 1 opsummerer de 21 variabler, heraf 20 som prædiktorer for VIP-deltagelse, med korte beskrivelser.
+
+
+```{r}
+#| label: machine learning datasæt
+#| echo: false
+#| warning: false
+#| eval: true
+
+ml_dataset<-sidste_dataset|>
+  select( dag_tid_kategori,Runde,TV_kanal,år,kumulative_vff_mål_lag,kumulative_vff_sejre_lag,kumulative_vff_tab_lag,
+          kumulative_vff_uafgjorte_lag,kumulative_vff_point_lag, superliga_rang_lag,
+          modstanderhold_stilling_lag,samlet_tilskuertal_lag,sommerferie,
+          vinterferie,efterårsferie,ferie,Guld_menu_stk,precip_past10min,visib_mean_last10min,
+          wind_speed,temp_dry )|> 
+  mutate(
+    TV_kanal = as.factor(TV_kanal),
+    dag_tid_kategori = as.factor(dag_tid_kategori),
+    Runde=as.double(Runde)
+  ) 
+# Opret en data frame med beskrivelse af variabler
+variabel_beskrivelser <- data.frame(
+  Variabel = names(ml_dataset), # Hent variabelnavne fra ml_dataset
+  Beskrivelse = c(
+    "Tidskategori for kampen",
+    "Rundenummer i ligaen",
+    "TV-kanal, der udsender kampen",
+    "Året for kampen",
+    "Kumulative mål af VFF frem til kampen",
+    "Kumulative sejre af VFF frem til kampen",
+    "Kumulative nederlag af VFF frem til kampen",
+    "Kumulative uafgjorte kampe af VFF frem til kampen",
+    "Kumulative point af VFF frem til kampen",
+    "VFF's placering i ligaen frem til kampen",
+    "Modstanderens liga placering frem til kampen",
+    "Totalt antal tilskuere ved den forrige kamp",
+    "Om kampen falder i sommerferien",
+    "Om kampen falder i vinterferien",
+    "Om kampen falder i efterårsferien",
+    "Om kampen falder i en ferieperiode",
+    "Antal solgte guldmenuer ved kampen",
+    "Nedbør i de sidste 10 minutter før kampen",
+    "Gennemsnitlig sigtbarhed i de sidste 10 minutter før kampen",
+    "Vindhastighed under kampen",
+    "Temperatur under kampen"
+  )
+)
+
+# Generér tabellen 
+kable(variabel_beskrivelser, caption = "Beskrivelse af Variabler i ML_Dataset")
+
+```
+
+
+
+
+Efter dataforberedelse og rensning er næste skridt at analysere relationerne mellem variablerne. Dette omfatter korrelationsstudier for at identificere redundante prædiktorer med ubetydelig effekt samt vurdering af multikollinearitet for at undgå overlappende variabler, der kan forvride modellen. Disse trin forenkler modellen og sikrer, at den er robust og velegnet til prædiktion af VIP-deltagelse. 
+
+### korrelationsanalyse
+
+Variabler med lav eller ingen korrelation til Guld_menu_stk udelades, da de ikke bidrager væsentligt til modeller.
+Vi starter med at præsentere den samlede korrelationsmatrix for alle de oprindeligt betragtede prædiktorer i figur 2:
+
+```{r}
+#| label: samlet korrelation
+#| echo: false
+#| warning: false
+#| eval: true
+
+# Beregn korrelationsmatricen
+cor_matrix <- ml_dataset %>%
+  select(-dag_tid_kategori, -TV_kanal) %>%
+  cor()
+
+# Tag den absolutte værdi af korrelationsmatrixen
+cor_matrix_abs <- abs(cor_matrix)
+
+
+get_upper_tri <- function(cormat){
+  cormat[lower.tri(cormat)]<- NA
+  return(cormat)
+}
+
+upper_tri<-get_upper_tri (cor_matrix_abs)
+
+melted_cormat <- melt(upper_tri, na.rm = TRUE)
+
+# Heatmap
+
+samlet_corr<- ggplot(data = melted_cormat, aes(Var2, Var1, fill = value))+
+  geom_tile(color = "white")+
+  scale_fill_gradient2(low = "white", high = "red", 
+                       midpoint = 0, limit = c(0,1), space = "Lab", 
+                       name="abs(Pearson\nCorrelation)") +
+  theme_minimal()+ 
+  theme(axis.text.x = element_text(angle = 45, vjust = 1, 
+                                   size = 7, hjust = 1,face = "bold"))+
+  theme(axis.text.y = element_text( vjust = 1, 
+                                   size = 7, hjust = 1,face = "bold"))+
+  coord_fixed()
+  
+  
+ggsave("Korrelationstabel 1.png", plot = samlet_corr, width = 8, height = 6)
+
+```
+
+
+
+```{r}
+#| echo: false
+#| warning: false
+#| fig-cap: "oversigt over alle korrelationer i datasættet "
+#| out.width: "80%"  # Makes the image 80% of the page width
+knitr::include_graphics("Korrelationstabel 1.png")
+
+```
+
+Figur 1 viser den absolutte korrelationsværdi (mellem 0 og 1) mellem de forskellige y (Guld_menu_stk) og xi variabler. Det er tydeligt, at de sportslige variabler er stærkt korrelerede, derfor giver det god mening at fjerne sportslige variabler med lav korrelation til målvariablen.
+Ligeledes viser ferierelaterede variabler i figur 2 en forholdsvis høj korrelation indbyrdes, så det er nødvendigt at evaluere deres korrelation med y-variablen for at eliminere overflødige variabler. Derfor er der lavet en nærmere visualisering af korrelationer for både Sportslige Variabler og Ferierelaterede Variabler, som zoomer ind på specifikke prædiktorer i figurer 2 og 3.
+
+
+```{r}
+#| label: sportlige korrelation
+#| echo: false
+#| warning: false
+#| eval: true
+
+ sportslige_korrelationer <- sidste_dataset |>
+    select(Guld_menu_stk, kumulative_vff_mål_lag, kumulative_vff_sejre_lag, 
+           kumulative_vff_tab_lag, kumulative_vff_uafgjorte_lag, kumulative_vff_point_lag) |>
+    cor()
+  
+  #kumulative_vff_sejre_lag og kumulative_vff_tab_lag er de variabler, der er mest korrelerede med y-variablen, og de er ikke stærkt korrelerede med hinaden.
+  
+
+
+  correlation_sportelige_df <- melt(sportslige_korrelationer)
+  
+  #Plot heatmap
+  
+  # Generer heatmap
+sportlige_cor <- ggplot(data = correlation_sportelige_df, aes(x = Var1, y = Var2, fill = value)) +
+  geom_tile(color = "white") +  # Heatmap tiles with white borders
+  geom_text(aes(label = round(value, 2)), color = "black", size = 3) +  # Show correlation values
+  scale_fill_gradient2(
+    low = "blue", high = "red", mid = "white",
+    midpoint = 0, limit = c(-1, 1), space = "Lab",
+    name = "Korrelation"
+  ) +
+  theme_minimal(base_size = 12) +  # Base theme with larger font size
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1, face = "bold", size = 10),  # Rotate and bold x-axis labels
+    axis.text.y = element_text(face = "bold", size = 10),  # Bold y-axis labels
+    axis.title = element_blank()  # Remove axis titles
+  ) +
+  coord_fixed()
+  
+  
+ggsave("Korrelationer mellem Sportslige Variabler og Guld_menu_stk.png", plot = sportlige_cor, width = 8, height = 6)
+
+```
+
+
+```{r}
+#| echo: false
+#| warning: false
+#| fig-cap: "Korrelationer mellem Sportslige Variabler og Guld_menu_stk "
+#| out.width: "80%"  # Makes the image 80% of the page width
+knitr::include_graphics("Korrelationer mellem Sportslige Variabler og Guld_menu_stk.png")
+
+```
+“Kumulative_vff_point_lag” er stærkt korreleret med “kumulative_vff_mål_lag” og “kumulative_vff_sejre_lag” og har den laveste korrelation med “Guld_menu_stk”, så den blev fjernet.
+
+```{r}
+#| label: ferie korrelation
+#| echo: false
+#| warning: false
+#| eval: true
+
+ # Korrelation mellem ferievariabler og Guld_menu_stk
+  ferie_korrelationer <- sidste_dataset |>
+    select(Guld_menu_stk, sommerferie, efterårsferie, vinterferie,ferie) |>
+    cor()
+  
+  # Konverter matrix til data frame for ggplot
+  ferie_korrelationer_df <- melt(ferie_korrelationer)
+  
+  # Plot heatmap
+ferie_cor <- ggplot(data = ferie_korrelationer_df, aes(x = Var1, y = Var2, fill = value)) +
+  geom_tile(color = "white") +  # Heatmap tiles with white borders
+  geom_text(aes(label = round(value, 2)), color = "black", size = 3) +  # Show correlation values
+  scale_fill_gradient2(
+    low = "blue", high = "red", mid = "white",
+    midpoint = 0, limit = c(-1, 1), space = "Lab",
+    name = "Korrelation"
+  ) +
+  theme_minimal(base_size = 12) +  # Base theme with larger font size
+  theme(
+    axis.text.x = element_text(angle = 45, vjust = 1, hjust = 1, face = "bold", size = 10),  # Rotate and bold x-axis labels
+    axis.text.y = element_text(face = "bold", size = 10),  # Bold y-axis labels
+    axis.title = element_blank()  # Remove axis titles
+  ) +
+  coord_fixed()
+  
+  
+ggsave("Korrelation mellem ferievariabler og Guld_menu.png_stk.png", plot = ferie_cor, width = 8, height = 6)
+
+```
+
+```{r}
+#| echo: false
+#| warning: false
+#| fig-cap: "Korrelationer mellem ferie Variabler og Guld_menu_stk "
+#| out.width: "80%"  # Makes the image 80% of the page width
+knitr::include_graphics("Korrelation mellem ferievariabler og Guld_menu.png_stk.png")
+
+```
+Det ser ud til, at efterårsferie ikke har nogen indflydelse på y-variablen (lav korrelation). Det ser også ud til, at ferie er stærkt korreleret med “sommerferie”. det overvejes at fjerne disse to variabler(ferie + efterårferie).
+
+
+### Multikolineartitet analyse
+
+Variabler med høj VIF fjernes for at reducere risikoen for multikollinearitet og sikre en mere robust model.
+Vi har opbygget et datasæt med 18 numeriske prædiktorer efter at have fjernet "ferie", "Kumulative_vff_point_lag", og "efterårsferie".
+For at reducere multikollinearitet blev VIF-værdier analyseret:
+Der blev udført en multipel lineær regression ved hjælp af (lm(Guld_menu_stk~ ., data = ml_dataset_lille)), og VIF-værdierne blev bestemt ved hjælp af VIF-funktionen i den resulterende lm-model.
+Runde viser en relativt høj VIF-værdi (6.4), hvilket potentielt indikerer moderat multikollinearitet.
+Kumulative_vff_mål_lag (VIF = 39.2), kumulative_vff_uafgjorte_lag (VIF = 13.4), og kumulative_vff_sejre_lag (VIF= 12) viser høj kollinearitet, men kumulative_vff_sejre_lag har en relativt god korrelation med y-variablen, så det er bedre at beholde den, mens Kumulative_vff_mål_lag og kumulative_vff_uafgjorte_lag ,  skal fjernes.
+Efter justeringerne (fjernelse af kumulative_vff_uafgjorte_lag og kumulative_vff_mål_lag) viste en ny VIF-analyse, at ingen variabler havde en VIF over 5. Multikollineariteten blev reduceret til et acceptabelt niveau, hvilket forbedrede modellens stabilitet.
+
+```{r}
+#| label: VIF
+#| include: false
+#| warning: false
+#| eval: true
+
+ ml_dataset_lille<-ml_dataset|>
+  select(
+    -ferie,-kumulative_vff_point_lag,-efterårsferie)
+  
+
+ml <- lm(Guld_menu_stk~ ., data = ml_dataset_lille)
+
+summary(ml)
+vif(ml)# Runde   viser en relativt høj VIF-værdi, hvilket potentielt indikerer moderat multikollinearitet
+#kumulative_vff_mål_lag, kumulative_vff_uafgjorte_lag og kumulative_vff_sejre_lag har høj kolinearitet , men kumulative_vff_sejre_lag har en god correlation med y variable så er det bedre at beholde den
+
+ml_dataset_lille<-ml_dataset_lille|>
+  select(
+    -kumulative_vff_uafgjorte_lag,-kumulative_vff_mål_lag
+  )
+
+
+str(ml_dataset_lille)
+simple_ml <- lm(Guld_menu_stk~ ., data = ml_dataset_lille)
+
+summary(simple_ml)
+vif(simple_ml)#ikke mere høj kollinearitet
+
+```
+
+### Håndtering af outliers 
+
+```{r}
+#| label: outliers
+#| include: false
+#| warning: false
+#| eval: true
+
+# før at anvende regularisering for at vælge de passende forudsigelser, lad os tjekke outliers og leverages
+png("Residualplot.png", width = 2000, height = 1500, res = 300)
+par(mfrow = c(2, 2))
+plot(simple_ml)
+dev.off()
+
+#Residualerne er generelt spredt omkring den horisontale linje ved 0, hvilket indikerer god linearitet. 
+#En polynomisk model eller ikke-lineær transformation (xi^2,xi^3...) er sandsynligvis unødvendig.
+#Observation 7 ser dog ud til at være en indflydelsesrig outlier og bør undersøges nøje.
+#vi vil ikke fjerne den nu. I stedet vil vi udføre regularisering og derefter sammenligne ydeevnen for den valgte model med og uden denne observation
+
+
+
+```
+
+```{r}
+#| echo: false
+#| warning: false
+#| fig-cap: "Diagnostiske Plots for Residualanalyse"
+#| out.width: "90%"  # Makes the image 80% of the page width
+knitr::include_graphics("Residualplot.png")
+
+```
+
+Residualerne viser generelt en tilfældig spredning omkring den horisontale linje ved 0, hvilket spørgsmål, at modeller har en god linearitet. Dette betyder, at der ikke umiddelbart er behov for at overveje polynomiske eller ikke-lineære transformationer. Dette bekræfter modellens linearitet.
+Observation 7 fremstår dog som en indflydelsesrig outlier, især på "Residuals vs Leverage"-plottet, hvor den nærmer sig eller overskrider Cook's distance-grænsen. Dette kan indikere, at observationen har en stor indvirkning på modellens parametre og ydeevne.
+Vi har besluttet ikke at fjerne observationen på nuværende tidspunkt. I stedet vil vi anvende  Best subset, Ridge eller Lasso og derefter sammenligne præstation for modeller med og uden Observation 7. Dette giver os mulighed for at vurdere dens faktiske indflydelse på modeller robusthed og generaliseringsevne.
+
+
+
+## Modellering
+###	Valg af metode til at teste model performance
+
+De metoder, der bruges til at fitte data og udvikle en prædiktions model inkluderer den naiv model som baseline; Ridge, Lasso-regression samt Best Subset Selection som blev valgt for deres potentiale i at håndtere videre  kollinearitet og fremhæve signifikante prædiktorer, der fører til den laveste fejl i ”prædiktion” Ved at vælge den bedste kombination af prædiktorer (Bedste subset selection), reducere effekten af de ubetydelige prædiktorer (Ridge-regression) eller endda eliminere dem (Lasso).
+
+PCR og PLS er dygtige til at håndtere multikollinearitet; de blev dog ikke valgt, fordi de ikke tilbyder ligetil fortolkning. Disse metoder forvandler originale prædiktorer til nye, hvilket komplicerer opgaven med at bestemme, hvilke specifikke faktorer der påvirker VIP-deltagelse hvilket er afgørende for Viborg F.F. at træffe informerede forretningsbeslutninger med det formål at forudsige og forbedre VIP-deltagelse og implementere strategier for at tiltrække flere VIP-gæster. 
+
+### Model opsætning 
+
+Efter fjernelse af variabler som Kumulative_vff_mål_lag og Kumulative_vff_point_lag baseret på korrelations- og multikollinearitetsanalyse, blev datasættet reduceret til 16 variabler, inklusiv Guld_menu_stk. Datasættet blev delt i 2/3 træning og 1/3 test for at sikre tilstrækkelig data til modeludvikling og evaluering.
+
+**Træningsdatasættet (2/3)**
+
+•	Naiv model:
+
+Denne fungerer som referencepunkt og estimerer kun middelværdien af Guld_menu_stk ved brug af en generaliseret lineær model (GLM). Modellen blev evalueret via 10-fold cross-validation.
+
+•	Best Subset Selection:
+
+Ved hjælp af regsubsets blev der genereret op til 16 kandidatmodeller, som blev evalueret med 10-fold cross-validation. To “loops” blev brugt: et ydre loop for at gennemgå foldene og et indre loop for at vurdere hver kandidatmodel. Modellen med den laveste gennemsnitlige CV-MSE blev valgt som optimal.
+
+•	Ridge og Lasso:
+
+Regulariseringsparametren lambda blev optimeret via krydsvalidering. Ridge reducerer koefficienter tæt på nul, mens Lasso eliminerer irrelevante prædiktorer. Begge modeller evalueredes på 100 lambda-værdier. Antallet af fold blev justeret til 10 før og 5 efter fjernelse af outlier.
+
+**Testdatasættet (1/3)**
+
+Testdatasættet blev brugt til at evaluere modellernes præstation på usete data. Test-MSE blev beregnet for alle modeller. R² blev beregnet for Ridge, Lasso og Best Subset for at supplere vurderingen, da det viser, hvor meget variation i Guld_menu_stk der kan forklares.  
+Modelleringen blev først udført med outliers og derefter uden outliers ved at følge den samme proces.
+Sammenligningen mellem Test-MSE og R² før og efter outlier-fjernelse præsenteres i det næste afsnit.
+
+
+```{r}
+#| label: modelering
+#| include: false
+#| warning: false
+#| eval: true
+
+#vi vil ikke fjerne den nu. I stedet vil vi udføre regularisering og derefter sammenligne ydeevnen for den valgte model med og uden denne observation
+
+
+x <- model.matrix(Guld_menu_stk ~ . , ml_dataset_lille)[,-1]
+y<-ml_dataset_lille$Guld_menu_stk
+set.seed(1)
+train <- sample(1:nrow(x), nrow(x) *2/3)#2/3 to train og 1/3 test
+length(train)
+test <- (-train)
+
+grid <- 10^seq(10, -2, length = 100)
+str(grid)
+#Ridge regression
+
+ridge.mod <- glmnet(x[train, ], y[train], alpha = 0,
+                    lambda = grid, thresh = 1e-12)
+set.seed(1)
+cv.out.ridge <- cv.glmnet(x[train, ], y[train], alpha = 0,lambda=grid) 
+bestlam.ridge <- cv.out.ridge$lambda.min
+cv.out.ridge
+
+bestlam.ridge # optimale 
+
+ridge.pred <- predict(ridge.mod, s = bestlam.ridge, newx = x[test, ])#Vi beregner dette udelukkende for at bestemme MSE og senere sammenligne det med det, der opnås gennem Lasso.
+mse_ridge_test <- mean((ridge.pred - y[test])^2)
+rmse_ridge_test<-sqrt(mse_ridge_test)
+ridge_mse_cv <- min(cv.out.ridge$cvm)#henter den gennemsnitlige cv MSE på tværs af alle fold for bedste lambda
+rmse_ridge_cv<-sqrt(ridge_mse_cv )
+
+# Endelig gen-estimerer vi vores ridge regression model på det fulde datasæt med 
+# den optimale lambda-værdi, der blev fundet ved cross-validation
+
+out.ridge <- glmnet(x, y, alpha = 0)
+ridge.coef<-predict(out.ridge, type = "coefficients", s = bestlam.ridge)[1:20, ]
+ridge.coef
+
+prædiktorer_antal_ridge <- dim(x)[2]+1# here beregner vi intercept som betta0
+
+predicted_Ridge <- predict(out.ridge, s = bestlam.ridge, newx = x)
+res_Ridge <- sum((y - predicted_Ridge)^2)
+tss <- sum((y - mean(y))^2)
+r_squared_Ridge <- 1 - (res_Ridge / tss)
+
+
+r_squared_Ridge # er lav: 0,42, det kan være acceptabelt, men vi kan optimere det ved at fjerne outlieren
+#lasso
+lasso.mod <- glmnet(x[train, ], y[train], alpha = 1, # alpha nu lig med 1
+                    lambda = grid)
+set.seed(1)
+cv.out.lasso <- cv.glmnet(x[train, ], y[train], alpha = 1,lambda=grid)
+bestlam.lasso <- cv.out.lasso$lambda.min
+lasso.pred <- predict(lasso.mod, s = bestlam.lasso,
+                      newx = x[test, ])
+
+mse_lasso_test <- mean((lasso.pred - y[test])^2)
+rmse_lasso_test <-sqrt(mse_lasso_test )
+lasso_mse_cv <- min(cv.out.lasso$cvm)
+rmse_lasso_cv<-sqrt(lasso_mse_cv )
+
+
+# Her fittes modellen til ALLE data
+
+out.lasso <- glmnet(x, y, alpha = 1)
+lasso.coef <- predict(out.lasso, type = "coefficients",
+                      s = bestlam.lasso)[1:20, ]
+lasso.coef #7 prædiktorer er fjernes
+
+length(lasso.coef[lasso.coef != 0])
+prædiktorer_antal_lasso<-length(lasso.coef[lasso.coef != 0]) 
+
+predicted_lasso <- predict(out.lasso, s = bestlam.lasso, newx = x)
+res_lasso <- sum((y - predicted_lasso)^2)
+tss <- sum((y - mean(y))^2)
+r_squared_lasso <- 1 - (res_lasso / tss)
+
+r_squared_lasso # 0.39 
+
+
+# Best subset selection
+
+predict.regsubsets <- function(object, newdata, id, ...) {
+  form <- as.formula(object$call[[2]])
+  mat <- model.matrix(form, newdata)
+  coefi <- coef(object, id = id)
+  xvars <- names(coefi)
+  mat[, xvars] %*% coefi
+}
+
+ml_dataset_lille_train <- ml_dataset_lille[train,]
+ml_dataset_lille_test <- ml_dataset_lille[test,]
+
+k <- 10 # Vi danner 10 folds
+n <- nrow(ml_dataset_lille_train) # registrerer hvor mange observationer, vi har.
+set.seed(1) 
+folds <- sample(rep(1:k, length = n)) #Vi tildeler en værdi mellem 1 og
+dim(ml_dataset_lille)[2]  # Der er 16 prædiktorer 
+
+cv.errors <- matrix(NA, k, 16,
+                    dimnames = list(NULL, paste(1:16)))
+cv.errors
+
+
+for (j in 1:k) { # her gennemløbes alle folds
+  best.fit <- regsubsets(Guld_menu_stk ~ .,
+                         data = ml_dataset_lille_train[folds != j, ],
+                         nvmax = 16)
+  for (i in 1:16) { # her gennemløbes alle kandidatmodeller
+    pred <- predict.regsubsets(best.fit, ml_dataset_lille_train[folds == j, ], id = i)
+    # predict-funktionen ovenfor kalder den funktion, vi har lavet tidligere. 
+    cv.errors[j, i] <-
+      mean((ml_dataset_lille_train$Guld_menu_stk[folds == j] - pred)^2) # Her udregnes MSE for hver 
+    # fold for hver kandidatmodel 
+  }
+}
+
+mean.cv.errors <- apply(cv.errors, 2, mean) # apply er en smart funktion, der 
+# gennemløber alle rækker og tager gennemsnittet henover hver søjle, som svarer 
+# til hver kandidatmodel.
+mean.cv.errors # Vi får altså en gennemsnitlig MSE for hver kandidatmodel.
+par(mfrow = c(1, 1))
+plot(mean.cv.errors, type = "b") # Her plottes disse gennemsnit for hver størrelse,
+which.min(mean.cv.errors)# model med 2 prædiktorer er vælges
+
+prædiktorer_antal_best<- as.numeric(names(which.min(mean.cv.errors)))
+
+# Her fittes modellen til ALLE træningsdata
+reg.best <- regsubsets(Guld_menu_stk ~ ., data = ml_dataset_lille_train,
+                       nvmax = 16)
+coef(reg.best, 2)
+
+pred_best_subset <- predict(reg.best, ml_dataset_lille_test, id = 2)
+
+
+mse_best_subset <- mean((ml_dataset_lille_test$Guld_menu_stk - pred_best_subset)^2)
+rmse_bestsubset_test <- sqrt(mse_best_subset)
+rmse_bestsubset_cv <- sqrt(min(mean.cv.errors))
+
+# Her fittes modellen til ALLE data
+
+reg.best <- regsubsets(Guld_menu_stk ~ ., data = ml_dataset_lille,
+                       nvmax = 16)
+coef(reg.best, 2)
+pred_best_subset <- predict(reg.best, ml_dataset_lille, id = 2)
+
+res_best<- sum((y - pred_best_subset)^2)
+tss <- sum((y- mean(y))^2)
+r_squared_best <- 1 - (res_best / tss)
+
+r_squared_best #0.29
+
+
+# 0 features : naiv model
+set.seed(1)
+glm.fit <- glm( Guld_menu_stk~ 1, data = ml_dataset_lille[train, ])
+rmse_0_cv <- sqrt(cv.glm(ml_dataset_lille[train, ], glm.fit , K = 10)$delta[1])
+rmse_0_test <- sqrt(mean((ml_dataset_lille[test, ]$Guld_menu_stk - predict(glm.fit, ml_dataset_lille[test, ]))^2))
+
+# sammenligning --------------------------------------------------------------
+
+rmse_ridge_test
+rmse_lasso_test
+rmse_bestsubset_test
+rmse_0_test
+
+rmse_ridge_cv
+rmse_lasso_cv
+rmse_bestsubset_cv
+rmse_0_cv
+
+r_squared_lasso
+r_squared_Ridge
+r_squared_best
+
+
+# Uden outlier ------------------------------------------------------------
+
+
+# nu fjerner vi outlieren: observation 7 og se, om vi får en bedre R_squared
+# Vi vil udføre det samme arbejde, sammenligne modeller for at se, hvordan de klarer sig på usete data, 
+# og derefter beregne den bedste lambda på hele datasættet for til sidst at beregne R_squared.
+
+
+
+ml_dataset_uden_outlier<-ml_dataset_lille[-7,]
+
+#Lad os starte med en simpel lineær regression for at få en idé om, hvilke prediktorer der kan være betydningsfulde
+data<-ml_dataset_uden_outlier
+lm<-lm(Guld_menu_stk~., data = data)
+summary(lm)
+
+#Vejrforhold,VFF Præstationen, tidligere tilskuertal, året og tv-kanalen ser ud til at have en betydelig indflydelse på VIP-deltagelsen. For at bygge en robust og præcis model vil vi bruge Ridge- og Lasso-regression til at håndtere multikollinearitet og identificere de vigtigste prediktorer.
+
+
+#Ridge + lasso
+x_uden_outlier <- model.matrix(Guld_menu_stk ~ . , ml_dataset_uden_outlier)[,-1]
+y_uden_outlier <-ml_dataset_uden_outlier$Guld_menu_stk
+
+
+
+#Ridge regression
+
+set.seed(1)
+train <- sample(1:nrow(x_uden_outlier), nrow(x_uden_outlier) *2/3)#2/3 to train og 1/3 test
+length(train)
+test <- (-train)
+
+grid <- 10^seq(10, -2, length = 100)
+
+#Ridge regression
+
+ridge.mod <- glmnet(x_uden_outlier[train, ], y_uden_outlier[train], alpha = 0,
+                    lambda = grid, thresh = 1e-12)
+set.seed(1)
+cv.out.ridge <- cv.glmnet(x_uden_outlier[train, ], y_uden_outlier[train],nfolds = 5, alpha = 0,lambda=grid) 
+bestlam.ridge <- cv.out.ridge$lambda.min
+cv.out.ridge
+
+bestlam.ridge 
+
+ridge.pred <- predict(ridge.mod, s = bestlam.ridge, newx = x_uden_outlier[test, ])
+mse_ridge_uden_outlier_test <- mean((ridge.pred - y_uden_outlier[test])^2)
+ridge_mse_cv_uden_outlier <- min(cv.out.ridge$cvm)
+
+rmse_ridge_uden_outlier_test <- sqrt(mse_ridge_uden_outlier_test )
+rmse_ridge_cv_uden_outlier<-sqrt(ridge_mse_cv_uden_outlier)
+
+# Her fittes modellen til ALLE data
+
+out.ridge <- glmnet(x_uden_outlier, y_uden_outlier, alpha = 0)
+ridge.coef<-predict(out.ridge, type = "coefficients", s = bestlam.ridge)[1:20, ]
+ridge.coef
+prædiktorer_antal_ridge_uden_outlier <- dim(x_uden_outlier)[2]+1 #here beregner vi den intercept som coefficient Betta0
+
+predicted_Ridge <- predict(out.ridge, s = bestlam.ridge, newx = x_uden_outlier)
+res_Ridge_uden_outlier <- sum((y_uden_outlier - predicted_Ridge)^2)
+tss_uden_outlier <- sum((y_uden_outlier - mean(y_uden_outlier))^2)
+r_squared_Ridge_uden_outlier <- 1 - (res_Ridge_uden_outlier / tss_uden_outlier)
+
+r_squared_Ridge_uden_outlier # 0.5 den var 0.42 med outlier 
+
+#lasso
+lasso.mod <- glmnet(x_uden_outlier[train, ], y_uden_outlier[train], alpha = 1,lambda = grid)
+set.seed(1)
+cv.out.lasso <- cv.glmnet(x_uden_outlier[train, ], y_uden_outlier[train], alpha = 1,lambda=grid,nfolds=5)
+bestlam.lasso <- cv.out.lasso$lambda.min
+lasso.pred <- predict(lasso.mod, s = bestlam.lasso,
+                      newx = x_uden_outlier[test, ])
+
+mse_lasso_uden_outlier_test <- mean((lasso.pred - y_uden_outlier[test])^2)
+lasso_mse_cv_uden_outlier <- min(cv.out.lasso$cvm)
+rmse_lasso_uden_outlier_test<- sqrt(mse_lasso_uden_outlier_test)
+rmse_lasso_cv_uden_outlier <- sqrt(lasso_mse_cv_uden_outlier )
+
+# Her fittes modellen til ALLE data
+
+out.lasso <- glmnet(x_uden_outlier, y_uden_outlier, alpha = 1)
+lasso.coef <- predict(out.lasso, type = "coefficients",
+                      s = bestlam.lasso)[1:20, ]
+lasso.coef
+
+length(lasso.coef[lasso.coef != 0]) #14 prædiktorer beholdes
+prædiktorer_antal_lasso_uden_outlier<-length(lasso.coef[lasso.coef != 0]) 
+
+predicted_lasso <- predict(out.lasso, s = bestlam.lasso, newx = x_uden_outlier)
+res_lasso_uden_outlier <- sum((y_uden_outlier - predicted_lasso)^2)
+tss_uden_outlier <- sum((y_uden_outlier - mean(y_uden_outlier))^2)
+r_squared_lasso_uden_outlier <- 1 - (res_lasso_uden_outlier / tss_uden_outlier)
+
+r_squared_lasso_uden_outlier # 0.46 , det var 0.39 før vi fjerner den outlier
+
+# Best subset selection
+
+
+
+ml_dataset_uden_outlier_train <- ml_dataset_uden_outlier[train,]
+ml_dataset_uden_outlier_test <- ml_dataset_uden_outlier[test,]
+
+k <- 10 # Vi danner 10 folds
+n <- nrow(ml_dataset_uden_outlier_train) # registrerer hvor mange observationer, vi har.
+set.seed(1) 
+folds <- sample(rep(1:k, length = n)) #Vi tildeler en værdi mellem 1 og
+dim(ml_dataset_uden_outlier_train)[2]  # Der er 16 prædiktorer 
+
+cv.errors <- matrix(NA, k, 16,
+                    dimnames = list(NULL, paste(1:16)))
+cv.errors
+
+
+for (j in 1:k) { # her gennemløbes alle folds
+  best.fit <- regsubsets(Guld_menu_stk ~ .,
+                         data = ml_dataset_uden_outlier_train[folds != j, ],
+                         nvmax = 16)
+  for (i in 1:16) { # her gennemløbes alle kandidatmodeller
+    pred <- predict(best.fit, ml_dataset_uden_outlier_train[folds == j, ], id = i)
+    # predict-funktionen ovenfor kalder den funktion, vi har lavet tidligere. 
+    cv.errors[j, i] <-
+      mean((ml_dataset_uden_outlier_train$Guld_menu_stk[folds == j] - pred)^2) # Her udregnes MSE for hver 
+    # fold for hver kandidatmodel 
+  }
+}
+
+mean.cv.errors <- apply(cv.errors, 2, mean) # apply er en smart funktion, der 
+# gennemløber alle rækker og tager gennemsnittet henover hver søjle, som svarer 
+# til hver kandidatmodel.
+mean.cv.errors # Vi får altså en gennemsnitlig MSE for hver kandidatmodel.
+par(mfrow = c(1, 1))
+plot(mean.cv.errors, type = "b") # Her plottes disse gennemsnit for hver størrelse,
+which.min(mean.cv.errors)
+
+
+
+# Her fittes modellen til ALLE træningsdata
+reg.best <- regsubsets(Guld_menu_stk ~ ., data = ml_dataset_uden_outlier_train,
+                       nvmax = 16)
+coef(reg.best, 2)
+
+prædiktorer_antal_best_uden_outlier <- as.numeric(names(which.min(mean.cv.errors)))
+
+pred_best_subset <- predict(reg.best, ml_dataset_uden_outlier_test, id = 2)
+
+
+mse_best_subset_uden_outlier <- mean((ml_dataset_uden_outlier_test$Guld_menu_stk - pred_best_subset)^2)
+rmse_bestsubset_test_uden_outlier  <- sqrt(mse_best_subset_uden_outlier )
+rmse_bestsubset_cv_uden_outlier  <- sqrt(min(mean.cv.errors))
+
+
+# Her fittes modellen til ALLE dataset
+
+reg.best <- regsubsets(Guld_menu_stk ~ ., data = ml_dataset_uden_outlier,
+                       nvmax = 16)
+coef(reg.best, 2)
+
+pred_best_subset <- predict(reg.best, ml_dataset_uden_outlier, id = 2)
+
+res_best_uden_outlier <- sum((y_uden_outlier - pred_best_subset)^2)
+tss_uden_outlier <- sum((y_uden_outlier - mean(y_uden_outlier))^2)
+r_squared_best_uden_outlier <- 1 - (res_best_uden_outlier / tss_uden_outlier)
+
+r_squared_best_uden_outlier
+
+# 0 features uden outlier
+set.seed(1)
+glm.fit <- glm( Guld_menu_stk~ 1, data = ml_dataset_uden_outlier[train, ])
+rmse_0_cv_uden_outlier <- sqrt(cv.glm(ml_dataset_uden_outlier[train, ], glm.fit , K = 10)$delta[1])
+rmse_0_test_uden_outlier <- sqrt(mean((ml_dataset_uden_outlier[test, ]$Guld_menu_stk - predict(glm.fit, ml_dataset_uden_outlier[test, ]))^2))
+
+
+
+# sammenligning --------------------------------------------------------------
+r_squared_Ridge_uden_outlier
+r_squared_lasso_uden_outlier
+r_squared_best_uden_outlier
+
+rmse_bestsubset_cv_uden_outlier 
+rmse_ridge_cv_uden_outlier
+rmse_lasso_cv_uden_outlier
+rmse_0_cv_uden_outlier
+
+rmse_bestsubset_test_uden_outlier  
+rmse_lasso_uden_outlier_test
+rmse_ridge_uden_outlier_test 
+rmse_0_test_uden_outlier
+
+```
+
+## Evaluering
+
+###	Resultater
+
+
+```{r}
+#| label: MSE resultater
+#| include: false
+#| warning: false
+#| eval: true
+
+#plot til sammeling :
+
+prædiktorer_antal_ridge 
+prædiktorer_antal_lasso
+prædiktorer_antal_ridge_uden_outlier
+prædiktorer_antal_lasso_uden_outlier
+prædiktorer_antal_best
+prædiktorer_antal_best_uden_outlier
+prædiktorer_antal_best
+prædiktorer_antal_naive_uden_outlier<-0
+prædiktorer_antal_naive<-0
+
+# data for histogram plot (med outlier)
+mse_data_hist <- data.frame(
+  Model = c("Lasso", "Lasso", "Naive", "Naive", "Ridge", "Ridge", "Best Subset", "Best Subset"),
+  MSE_Type = rep(c("CV", "Test"), 4),
+  MSE = c(
+    rmse_lasso_cv, 
+    rmse_lasso_test, 
+    rmse_0_cv, 
+    rmse_0_test, 
+    rmse_ridge_cv, 
+    rmse_ridge_test, 
+    rmse_bestsubset_cv, 
+    rmse_bestsubset_test
+  ),
+  Outlier_Status = rep("med outlier", 8)  
+)
+
+# data for histogram plot (uden outlier)
+mse_data_hist_no_outlier <- data.frame(
+  Model = c("Lasso", "Lasso", "Naive", "Naive", "Ridge", "Ridge", "Best Subset", "Best Subset"),
+  MSE_Type = rep(c("CV", "Test"), 4),
+  MSE = c(
+    rmse_lasso_cv_uden_outlier, 
+    rmse_lasso_uden_outlier_test, 
+    rmse_0_cv_uden_outlier, 
+    rmse_0_test_uden_outlier, 
+    rmse_ridge_cv_uden_outlier, 
+    rmse_ridge_uden_outlier_test, 
+    rmse_bestsubset_cv_uden_outlier, 
+    rmse_bestsubset_test_uden_outlier
+  ),
+  Outlier_Status = rep("uden outlier", 8)  
+)
+
+# Kombiner begge datasæt
+mse_data_combined <- rbind(mse_data_hist, mse_data_hist_no_outlier)
+
+
+# tilføj  prædiktorer antal
+mse_data_combined <- mse_data_combined |>
+  mutate(Predictors = case_when(
+    Model == "Ridge" & Outlier_Status == "med outlier" ~ paste0(prædiktorer_antal_ridge,"p",sep=""),
+    Model == "Ridge" & Outlier_Status == "uden outlier" ~ paste0(prædiktorer_antal_ridge_uden_outlier,"p",sep=""),
+    Model == "Lasso" & Outlier_Status == "med outlier" ~ paste0(prædiktorer_antal_lasso,"p",sep=""),
+    Model == "Lasso" & Outlier_Status == "uden outlier" ~ paste0(prædiktorer_antal_lasso_uden_outlier,"p",sep=""),
+    Model == "Best Subset" & Outlier_Status == "med outlier" ~ paste0(prædiktorer_antal_best,"p",sep=""),
+    Model == "Best Subset" & Outlier_Status == "uden outlier" ~ paste0(prædiktorer_antal_best_uden_outlier,"p",sep=""),
+    Model == "Naive" ~ paste0(prædiktorer_antal_naive ,"p",sep="") 
+    
+  ))
+# Filter  MSE data for "uden outlier"
+mse_uden_outlier <- mse_data_combined |>
+  filter(Outlier_Status == "uden outlier")
+
+# Plot 
+mse_hist_plot  <- ggplot(mse_data_combined, aes(x = Model, y = MSE, fill = Outlier_Status)) +
+  geom_bar(stat = "identity", position = "dodge", width = 0.8) +  # Bars
+  geom_text(
+    aes(label = Predictors), 
+    position = position_dodge(width = 0.8), 
+    vjust = 10, 
+    size = 3
+  ) +  # tilføj prædiktorer 
+  geom_point(
+    data = mse_uden_outlier,
+    aes(x = Model, y = MSE),
+    color = "red", size = 3, shape = 21, fill = "gold"
+  ) +  
+  geom_text(
+    data = mse_uden_outlier,
+    aes(x = Model, y = MSE, label = round(MSE, 2)),
+    position = position_dodge(width = 0.7),
+    vjust = -1, size = 3, color = "red"
+  ) + 
+  facet_wrap(~ MSE_Type) +  # 2 plots  CV og Test
+  labs(
+    x = "Model",
+    y = "MSE"
+  ) +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1, size = 10, face = "bold"),
+    plot.title = element_text(size = 12, face = "bold"),
+    legend.position = c(0.5, 0.95),
+    legend.background = element_rect(fill = "white", color = "black"),
+    legend.key.size = unit(0.3, "cm"),
+    legend.text = element_text(size = 8),
+    legend.title = element_text(size = 9)
+  ) +
+  scale_fill_manual(values = c(
+    "med outlier" = "skyblue", 
+    "uden outlier" = "orange"
+  ))
+
+
+ggsave("sammenligning af modeller MSE med og uden outlier.png", plot = mse_hist_plot)
+```
+
+```{r}
+#| echo: false
+#| warning: false
+#| fig-cap: "Sammenligning af MSE for forskellige modeller med og uden outlier"
+#| out.width: "80%"  # Makes the image 60% of the page width
+knitr::include_graphics("sammenligning af modeller MSE med og uden outlier.png")
+
+```
+
+```{r}
+#| label: R_anden resultater
+#| include: false
+#| warning: false
+#| eval: true
+
+#  dataset for R-anden værdier
+r_squared_data <- data.frame(
+  Model = c("Ridge", "Ridge", "Lasso", "Lasso", "Best Subset", "Best Subset"),
+  Outlier_Status = c("med outlier", "uden outlier", "med outlier", "uden outlier", "med outlier", "uden outlier"),
+  R_Squared = c(
+    r_squared_Ridge, 
+    r_squared_Ridge_uden_outlier,
+    r_squared_lasso, 
+    r_squared_lasso_uden_outlier,
+    r_squared_best,
+    r_squared_best_uden_outlier
+  )
+)
+
+r_squared_uden_outlier <- r_squared_data |>
+  filter(Outlier_Status == "uden outlier") 
+
+
+
+# tilføj prædiktorerne antal
+r_squared_data <- r_squared_data |>
+  mutate(Predictors = case_when(
+    Model == "Ridge" & Outlier_Status == "med outlier" ~ paste0(prædiktorer_antal_ridge,"p",sep=""),
+    Model == "Ridge" & Outlier_Status == "uden outlier" ~ paste0(prædiktorer_antal_ridge_uden_outlier,"p",sep=""),
+    Model == "Lasso" & Outlier_Status == "med outlier" ~ paste0(prædiktorer_antal_lasso,"p",sep=""),
+    Model == "Lasso" & Outlier_Status == "uden outlier" ~ paste0(prædiktorer_antal_lasso_uden_outlier,"p",sep=""),
+    Model == "Best Subset" & Outlier_Status == "med outlier" ~ paste0(prædiktorer_antal_best,"p",sep=""),
+    Model == "Best Subset" & Outlier_Status == "uden outlier" ~ paste0(prædiktorer_antal_best_uden_outlier,"p",sep=""),
+    Model == "Naive" ~ paste0(prædiktorer_antal_naive ,"p",sep="")
+  ))
+
+
+r_squared_plot <- ggplot(r_squared_data, aes(x = Model, y = R_Squared, fill = Outlier_Status)) +
+  geom_bar(stat = "identity", position = "dodge", width = 0.7) +  # Bars
+  geom_text(
+    aes(label = Predictors), 
+    position = position_dodge(width = 0.7), 
+    vjust = 20, 
+    size = 3
+  ) +  
+  geom_point(
+    data = r_squared_uden_outlier,
+    aes(x = Model, y = R_Squared),
+    color = "red", size = 3, shape = 21, fill = "gold"
+  ) + 
+  geom_text(
+    data = r_squared_uden_outlier,
+    aes(x = Model, y = R_Squared, label = round(R_Squared, 2)),
+    position = position_dodge(width = 0.7),
+    vjust = -1, size = 3, color = "red"
+  ) +  
+  labs(
+    x = "Model",
+    y = expression(R^2)
+  ) +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1, size = 10, face = "bold"),
+    plot.title = element_text(size = 12, face = "bold"),
+    legend.position = "top",
+    legend.background = element_rect(fill = "white", color = "black"),
+    legend.key.size = unit(0.3, "cm"),
+    legend.text = element_text(size = 8),
+    legend.title = element_text(size = 9)
+  ) +
+  scale_fill_manual(values = c(
+    "med outlier" = "skyblue", 
+    "uden outlier" = "orange"
+  ))
+
+
+
+ggsave("sammenligning med og uden observation 7 r2.png", plot = r_squared_plot, height=6)
+```
+
+
+```{r}
+#| echo: false
+#| warning: false
+#| fig-cap: "Sammenligning af R-anden for forskellige modeller med og uden outlier"
+#| out.width: "80%"  # Makes the image 80% of the page width
+knitr::include_graphics("sammenligning med og uden observation 7 r2.png")
+```
+
+Vores analyse er baseret på resultaterne fra histogrammerne i fugerene 5 og 6. Det er klart, at fjernelsen af outlieren (observation nummer 7) har forbedret præstationen for alle fire modeller, hvilket afspejles i lavere RMSE-værdier og højere R2-værdier.
+Vi fokuserer nu på præstationsmetrikkerne for modellerne efter fjernelsen af outlieren.
+
+#### Ridge Regression
+
+•	**RMSE_CV**: Lavest blandt modellerne (139,27), hvilket viser god generalisering på tværs af træningsdata.
+
+•	**RMSE_TEST**: Højeste (143,56), hvilket indikerer underpræstation på nye data.
+
+•	**R²**: Højeste (50 %), da alle prædiktorer bevares og bruges optimalt.
+
+•	**Kompleksitet**: Kompleks, da alle prædiktorer inkluderes.
+
+
+#### Best Subset
+
+•	**RMSE_CV**: 140,67, lidt dårligere generalisering end Ridge.
+
+•	**RMSE_TEST**: Bedst blandt modellerne (129,18), men den overpræsterer muligvis på testdata.
+
+•	**R²**: Lavest (42 %), da den kun bruger 2 prædiktorer.
+
+•	**Kompleksitet**: For simpel med kun 2 prædiktorer.
+
+
+#### Lasso
+
+•	**RMSE_CV**: 145,08 og RMSE_TEST: 140,92 viser balanceret præstation.
+
+•	**R²**: 46 %, med færre prædiktorer (6 fjernet).
+
+•	**Kompleksitet**: Moderat, med en balanceret tilgang mellem simplicitet og præstation.
+
+Samlet set tilbyder Ridge bedst forklaringskraft (høj R²), Best Subset præsterer bedst på testdata, mens Lasso balancerer mellem simplicitet og præstation.
+
+### Diskussion
+
+Forudsigelsesnøjagtighed på nye data (MSE_TEST) er afgørende for modelvalg, men forståelse af faktorer, der påvirker VIP-deltagelse, er lige så vigtig for at hjælpe VFF med at træffe informerede beslutninger. Best Subset har lav R² og kun to prædiktorer, hvilket kan overse væsentlige faktorer. Lasso er derfor det mest passende valg, da det balancerer kompleksitet og simplicitet med 14 prædiktorer, der giver et bredt overblik over VIP-deltagelsen. Dens præstation er konkurrencedygtig med respektabel R² på 0,46, hvilket gør den til en Relativt robust og fortolkbar model, der fanger dynamikken bag VIP-deltagelsen.
+
+
+
+ **\underline{Udfordringer med små testdatasæt i modelvurdering}**:
+
+Små testdatasæt skaber udfordringer i vurderingen af modeller. Best Subset-modellen har en betydelig forskel mellem RMSE_CV (140) og RMSE_TEST (129). Denne uoverensstemmelse skyldes sandsynligvis, at det lille testsæt ikke repræsenterer datakarakteristika bredt nok. 
+Ridge og Lasso fremviser også modstridende resultater. Ridge har en lavere MSE_CV (139 vs. Lassos 145), hvilket indikerer bedre generalisering, men en højere MSE_TEST, hvilket viser dårligere præstation på testdataene. Lassos højere MSE_CV og lavere MSE_TEST kan forklares ved, at testsættet tilfældigvis passer bedre til dens prædiktorer.
+Best Subset udelukkes på grund af dens begrænsede prædiktorer og uforudsigelige testpræstation. Valget står mellem Ridge og Lasso, hvor Lasso vælges trods en lille reduktion i ydeevne, da den med færre prædiktorer (14 vs. Ridges 20) er enklere og lettere at kommunikere til ikke-tekniske interessenter.
+
+### Vurdering af den valgte models performance 
+
+#### Vurdering af Metrics
+En RMSE_CV på 145,08 og en RMSE_TEST på 140,92, givet et middel (mean(y_uden_outlier)) på 682,48, viser en gennemsnitlig fejl på cirka 21% af middelværdien. Den lille forskel mellem krydsvalidering og testfejl viser, at modellen præsterer stabilt.
+ En fejl på 21 % og R_2 på 46 %, kan betragtes som acceptabelt, da VIP-deltagelse afhænger af sociale og intentionelle variabler, som i sagens natur er svære at forudsige præcist. 
+Selvom modellen måske ikke giver perfekte forudsigelser, giver den vigtig indsigt i, hvad der påvirker VIP-deltagelse mest. Disse indsigter kan hjælpe VFF med at udvikle bedre strategier til at tilfredsstille eksisterende VIP-medlemmer, få dem til at deltage oftere og tiltrække nye medlemmer til VIP-programmet.
+
+Dette fører os videre til næste del, hvor vi vil fokusere på vurderingen af koefficienterne og deres indflydelse på VIP-deltagelsen.
+
+#### vurdering af Kofficienter
+Lasso-modellen fjerner normalt ubetydelige prædiktorer, i dette tilfælde blev 6 variabler,  fjernet ud af 20 variabler. Dette er en positiv indikator for, at vores forvalg af prædiktorer har været succesfuldt. Det viser, at de fleste variabler i modellen bidrager til at forklare responsvariablen, og at overflødige eller irrelevante prædiktorer er minimale. 
+Nedstående  tabel 2 fremhæver de variabler, der har betydelig positiv eller negativ effekt på VIP deltagelse: 
+
+
+
+```{r}
+#| label: regression-koefficienter
+#| echo: false
+#| warning: false
+#| eval: true
+
+
+
+regression_table <- data.frame(
+  Variabel = c("(Intercept)", 
+               "dag_tid_kategori_hverdag før fire", 
+               "dag_tid_kategori_weekend før fire",
+               "TV_kanal_TV3 Sport", 
+               "år", 
+               "kumulative_vff_sejre_lag", 
+               "kumulative_vff_tab_lag", 
+               "superliga_rang_lag", 
+               "samlet_tilskuertal_lag", 
+               "sommerferie", 
+               "vinterferie", 
+               "precip_past10min", 
+               "visib_mean_last10min", 
+               "wind_speed"),
+  Koefficient = c(-39487.46, -9.58, -13.28, -5.05, 19.86, 4.92, -3.13, -0.94, 
+                  20.1, -17.37, 25.88, -53.88, -0.0001, -1.7),
+  Effekt = c("Meget stærk negativ effekt", 
+             "Lille negativ effekt", 
+             "Moderat negativ effekt", 
+             "Lille negativ effekt", 
+             "Moderat positiv effekt", 
+             "Lille positiv effekt", 
+             "Lille negativ effekt", 
+             "Meget lille negativ effekt", 
+             "Moderat positiv effekt", 
+             "Moderat negativ effekt", 
+             "Stærk positiv effekt", 
+             "Meget stærk negativ effekt", 
+             "Meget lille negativ effekt", 
+             "Lille negativ effekt")
+)
+
+
+kable(
+  regression_table, 
+  col.names = c("Variabel", "Koefficient", "Effekt"), 
+  caption = " regressionens koefficienter og deres effekter"  
+)
+```
+
+Vejret har en betydelig indflydelse, hvor regn er mest negativ, mens vind og dårlig sigtbarhed har mindre effekt. Holdets præstationer påvirker også: Sejre øger VIP-deltagelsen, mens tab og lav rangering mindsker interessen. Kampe før kl. 16 på hverdage og weekenderhar en negativ effekt . TV-streaming reducerer VIP-deltagelsen en smule, da hjemmeoplevelsen kan være attraktiv. Vinterferie øger deltagelsen, mens sommerferie reducerer den. En høj tidligere tilskuertal skaber en positiv atmosfære, der tiltrækker VIP-medlemmer, og deltagelsen stiger over tid ,hvilket afspejler Viborg FF's forbedrede VIP-indsats.
+Den negative intercept (-39487.46) angiver, at hvis alle prædiktorer sættes til nul, vil den forudsagte værdi være et stort negativt tal. Dette er dog urealistisk, da nulværdier for variabler som år, sejre og vejrfaktorer ikke forekommer i praksis. Interceptet justerer i stedet modellens baseline for at passe til dataene.
+
+## Implementering
+
+De fundne koefficienter fra Lasso-modellen giver klare indsigter i de vigtigste faktorer, der påvirker salget af VIP-billetter ved VFF’s kampe. Disse indsigter bruges til at udarbejde datadrevne anbefalinger, der bidrager til at besvare vores problemformulering.
+
+•	Vejrforhold
+
+   \-Effekt:
+    Regn, vind og dårlig sigtbarhed reducerer VIP-deltagelsen.  
+
+   \-Anbefalinger:
+    Forbedre faciliteter som overdækning, komfortable VIP-lounger og regnbeskyttelse.  
+    Tilbyde regnfrakker, paraplyer eller varme drikke.  
+    Arrangere indendørs netværksaktiviteter for VIP-kunder.  
+
+
+
+• Teamets præstationer
+
+   \-Effekt:  
+     Kumulative gevinster og bedre placering hænger positivt sammen med VIP-deltagelse.  
+
+   \-Anbefalinger:  
+    Dele holdets succeser online for at holde VIP-medlemmer engagerede og motiverede.   
+    Tilbyde eksklusivt indhold og aktiviteter som møder med spillere ved lavere sportslige præstationer.  
+
+
+
+• Tidspunkt på dagen  
+
+   \-Effekt:  
+     Kampe før kl. 16, især i weekender, reducerer VIP-deltagelsen på grund af arbejdsforpligtelser eller familieaktiviteter.  
+
+  \-Anbefalinger:  
+   Flytte spilletiderne til senere på dagen for at øge deltagelsen.  
+   Introducere familievenlige VIP-pakker til tidlige weekendkampe.  
+
+
+ 
+• TV-streaming  
+
+   \- Effekt:  
+      Kampe streamet på TV3 Sport reducerer VIP-deltagelsen, da mange vælger at se kampen hjemmefra.  
+
+  \- Anbefalinger:  
+     Forbedre stadionoplevelsen ved at tilbyde eksklusive VIP-fordele.  
+     Installere store skærme, der viser øjeblikkelige gentagelser og tilbyder flere synsvinkler.  
+     Facilitere diskussioner med fodboldspecialister under kampen.
+
+
+• Atmosfære  
+
+   \-Effekt:  
+    Et højt tilskuertal skaber en livlig atmosfære, som gør kampene mere attraktive for VIP-medlemmer.  
+
+   \-Anbefalinger:  
+    Forbedre den samlede oplevelse for fansene.  
+    Markedsføre kampene mere effektivt for at øge tilskuertallet og VIP-deltagelsen.  
+
+
+
+• Ferieperioder  
+
+   \-Effekt: Vinterferie  
+    Den positive effekt af vinterferien kan udnyttes til at øge VIP-deltagelsen.  
+
+   \-Anbefalinger: Vinterferie  
+    Tilbyde indendørs komfort, varme drikke og familievenlige arrangementer.  
+
+   \-Effekt: Sommerferie  
+     Den negative effekt af sommerferien reducerer VIP-deltagelsen.  
+ 
+   \-Anbefalinger: Sommerferie  
+     Fremhæve fordelene ved sommerkampe.  
+     Tilbyde sommerarrangementer, familiepakker og netværksmøder for erhvervsorienterede VIP’er.  
+
+
+## Samlet Konklusion
+
+Vi kunne løse  casens problem ved at udvikle en prædiktiv model, der kan forudsige, hvor mange VIP-medlemmer der sandsynligvis vil deltage i en kamp umiddelbart efter den forrige kamp spillet i Viborg. Denne model bruger laggede prædiktorer som samlet tilskuertal, som først er tilgængelige efter den forrige kamp, hvilket muliggør rettidige og databaserede beslutninger samt bedre ressourcehåndtering.
+Analysen identificerede nøglefaktorer, der påvirker VIP-billetsalg, og afslørede konkrete muligheder for forbedringer. Anbefalinger omfatter forbedring af faciliteter for at sikre en bedre kampoplevelse uanset vejret, udnyttelse af stærke sportslige præstationer til at styrke VIP-loyalitet samt tilbud om eksklusivt indhold og interaktive oplevelser i perioder med lavere sportslig succes. Derudover kan ændring af spilletider, introduktion af familievenlige pakker og brug af teknologi til at modvirke effekten af tv-streaming øge deltagelsen. En forbedret atmosfære og skræddersyede sæsonstrategier kan tiltrække nye VIP-medlemmer og fastholde eksisterende, hvilket skaber en stærkere og mere attraktiv VIP-oplevelse.
+På trods af de værdifulde indsigter fra analysen er modellens præstation moderat, med en R² på 46 % og en fejlrate på 21 %. Dette skyldes problemets sociale karakter, hvor eksterne og umålelige faktorer som deltagernes intentioner og præferencer spiller en betydelig rolle.  
+ Fra et pragmatisk perspektiv er der altid mulighed for forbedring. Et større datasæt gennem samarbejde med VFF-personale og flere interviews kan identificere nye prædiktorer og styrke analysen. Standardisering af variabler kan også forbedre præcisionen og fortolkningen af modeller som Ridge og Lasso.  
+Afslutningsvis giver modellen Viborg FF en praktisk tilgang til at optimere VIP-billetsalget. Yderligere samarbejde med fokus på datakvalitet, standardisering og nye faktorer kan styrke optimeringen og understøtte databaserede strategier for øget VIP-deltagelse og billetsalg.
+
+**kilder og referencerliste**
+
+
+• Superstats.dk. (n.d.). Superstats.dk: Statistikker og analyser af Viborg FF. Hentet fra https://www.superstats.dk
+
+• Danmarks Meteorologiske Institut. (n.d.). DMI: Danmarks officielle vejrdata. Hentet fra https://www.dmi.dk
+
+• Danmarks Meteorologiske Institut. (n.d.). DMI Open Data: Developers Portal. Hentet fra https://confluence.govcloud.dk/
+
+• Viborg Kommune. (n.d.). Viborg skoleferier. Hentet fra kommunens officielle oplysninger om ferieperioder.
+
+• Viborg F.F. (n.d.). Kontaktløs scanning af billetter og kort. Hentet fra https://www.vff.dk/billetter-saesonkort/kontaktlos-scanning-af-billetter-og-kort
+
+• OpenAI. (2025). ChatGPT: AI-værktøj til tekstforbedring og idéudvikling. OpenAI. Hentet fra https://openai.com
+
+• Alexandra Instituttet. (n.d.). Datamodenhed: En holistisk model og de fem faser. Intern præsentation. Hentet fra dokumentet "Datamodenhed".
+
+• Hastie, T., Tibshirani, R., & Friedman, J. (2023). An Introduction to Statistical Learning with Applications in R (2nd ed., korrigeret version). Hentet fra https://hastie.su.domains/ISLR2/ISLRv2_corrected_June_2023.pdf
+
+• EAAA Moodle Platform. (n.d.). Positivisme, kritisk realisme og hermeneutik; Forskningsdesign, kvantitativ og kvalitativ metode. Hentet fra https://eadania.mrooms.net/course/view.php?id=6187#section-5
